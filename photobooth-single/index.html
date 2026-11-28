@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser Photobooth</title>
+  <style>
+    :root {
+      --bg-app: #0b101b;
+      --bg-surface: #131b2c;
+      --bg-surface-2: #1a243a;
+      --bg-surface-hover: #22304d;
+      --border: #2a3958;
+      --border-strong: #3d527d;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --focus-ring: #60a5fa;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-lg: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* App Shell */
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px;
+      gap: 14px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4285f4, #34a853 55%, #fbbc04);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(66, 133, 244, 0.35);
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      color: #86efac;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .workspace > * {
+      min-width: 0;
+    }
+
+    /* Stage Panel (Camera + Result) */
+    .stage-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-height: 28px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.live {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+    }
+
+    .status-dot.busy {
+      background: var(--warning);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24);
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.24);
+    }
+
+    .layout-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Viewport Box */
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #060911;
+      border: 1px solid var(--border);
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viewport-wrap.result-mode {
+      aspect-ratio: auto;
+      min-height: 300px;
+      max-height: 70vh;
+      padding: 14px;
+      background: radial-gradient(circle at 50% 0%, #1c2842, #0b101b 75%);
+    }
+
+    /* Live Camera Layer */
+    .live-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4.5%;
+      transition: background 0.25s ease;
+    }
+
+    .live-video-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #05070d;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #cameraVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #05070d;
+    }
+
+    #cameraVideo.mirrored {
+      transform: scaleX(-1);
+    }
+
+    #previewOverlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Countdown & Progress Overlay */
+    .capture-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(7, 11, 20, 0.34);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      z-index: 4;
+    }
+
+    .capture-overlay.visible {
+      opacity: 1;
+    }
+
+    .shot-progress-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(11, 16, 27, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .countdown-number {
+      font-size: clamp(3.6rem, 15vw, 6.2rem);
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.72), 0 0 36px rgba(59, 130, 246, 0.65);
+      animation: popCount 0.32s ease-out;
+    }
+
+    @keyframes popCount {
+      0% { transform: scale(1.38); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Shutter Flash */
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .shutter-flash.flash {
+      animation: flashAnim 0.26s ease-out;
+    }
+
+    @keyframes flashAnim {
+      0% { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+
+    /* Captured Filmstrip Preview during multi-shot */
+    .shot-thumbs {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .shot-thumb {
+      width: 50px;
+      height: 36px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      overflow: hidden;
+      background: rgba(11, 16, 27, 0.7);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .shot-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Camera Error / Fallback Panel */
+    .camera-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+      background: rgba(11, 16, 27, 0.94);
+    }
+
+    .camera-fallback.visible {
+      display: flex;
+    }
+
+    .fallback-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      display: grid;
+      place-items: center;
+      color: #fca5a5;
+    }
+
+    .fallback-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .fallback-msg {
+      margin: 0;
+      max-width: 400px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Result Stage */
+    .result-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .result-stage.visible {
+      display: flex;
+    }
+
+    #resultImage {
+      max-width: 100%;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+
+    .result-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Primary Controls Bar under Viewport */
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      font-weight: 600;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      min-width: 170px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4f8ff8, #2563eb);
+      border-color: #93c5fd;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #4ade80;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.3);
+      min-width: 170px;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+    }
+
+    .btn-danger-ghost {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-toggle[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bfdbfe;
+    }
+
+    .shortcut-hint {
+      width: 100%;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+    }
+
+    /* Customization Sidebar */
+    .controls-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .group-title {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .group-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Layout Options */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .option-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 76px;
+      padding: 10px 6px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface-2);
+      text-align: center;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .option-card:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .option-card[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .option-card:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .option-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    .option-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Swatch Grid (Backgrounds & Frames) */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface-2);
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease;
+      min-width: 0;
+    }
+
+    .swatch-btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .swatch-preview {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .swatch-text {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    /* Background Swatch Gradients */
+    .bg-swatch-dark-navy-gold {
+      background: radial-gradient(circle at 80% 20%, rgba(249, 171, 0, 0.65), transparent 55%),
+                  linear-gradient(135deg, #070d1f, #162447);
+    }
+
+    .bg-swatch-dark-navy-teal {
+      background: radial-gradient(circle at 80% 20%, rgba(20, 184, 166, 0.7), transparent 55%),
+                  linear-gradient(135deg, #06131f, #0e3447);
+    }
+
+    .bg-swatch-dark-devfest {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(66, 133, 244, 0.65), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(234, 67, 53, 0.6), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(251, 188, 4, 0.6), transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(52, 168, 83, 0.6), transparent 45%),
+        #12151f;
+    }
+
+    .bg-swatch-light-cool {
+      background: radial-gradient(circle at 80% 20%, #bae6fd, transparent 58%),
+                  linear-gradient(135deg, #f8fafc, #e0e7ff);
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    .bg-swatch-light-warm {
+      background: radial-gradient(circle at 80% 20%, #fed7aa, transparent 58%),
+                  linear-gradient(135deg, #fffdf7, #fef3c7);
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    /* Frame Swatches */
+    .frame-swatch-google {
+      background: #161d2e;
+      border: 4px solid transparent;
+      background-image:
+        linear-gradient(#161d2e, #161d2e),
+        conic-gradient(from -45deg, #4285f4 0deg 90deg, #ea4335 90deg 180deg, #fbbc04 180deg 270deg, #34a853 270deg 360deg);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+    }
+
+    .frame-swatch-plain {
+      background: #1a243a;
+      border: 3px solid #f8fafc;
+    }
+
+    .frame-swatch-none {
+      background: repeating-linear-gradient(
+        -45deg,
+        #1a243a,
+        #1a243a 5px,
+        #24324f 5px,
+        #24324f 10px
+      );
+      border: 1px dashed #64748b;
+    }
+
+    /* Accent Chips */
+    .accent-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface-2);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      padding: 4px 0 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Desktop Responsive Layout */
+    @media (min-width: 900px) {
+      .app {
+        padding: 18px 24px;
+        gap: 18px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+        gap: 20px;
+      }
+
+      .stage-panel {
+        padding: 16px;
+      }
+
+      .controls-panel {
+        padding: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .countdown-number,
+      .shutter-flash.flash {
+        animation: none;
+      }
+      .btn,
+      .option-card,
+      .swatch-btn,
+      .chip-btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Browser Photobooth</h1>
+          <p class="brand-sub">Layouts, frames &amp; instant PNG downloads</p>
+        </div>
+      </div>
+      <div class="privacy-badge" title="All processing happens locally in your browser">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>100% Local &middot; No Uploads</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left / Top: Camera Preview & Composed Output Stage -->
+      <section class="stage-panel" aria-label="Camera preview and photo output">
+        <div class="stage-topbar">
+          <div class="status-pill" id="statusPill" aria-live="polite">
+            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+            <span id="statusText">Starting camera&hellip;</span>
+          </div>
+          <span class="layout-chip" id="activeLayoutBadge">4-Shot Strip</span>
+        </div>
+
+        <div class="viewport-wrap" id="viewportWrap">
+          <!-- Live Camera View -->
+          <div class="live-stage" id="liveStage">
+            <div class="live-video-box">
+              <video id="cameraVideo" class="mirrored" autoplay playsinline muted aria-label="Live camera preview"></video>
+            </div>
+            <canvas id="previewOverlayCanvas" aria-hidden="true"></canvas>
+
+            <div class="capture-overlay" id="captureOverlay" aria-hidden="true">
+              <div class="shot-progress-pill" id="shotProgressText">Shot 1 of 4</div>
+              <div class="countdown-number" id="countdownText">3</div>
+            </div>
+
+            <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+            <div class="shot-thumbs" id="shotThumbs" aria-hidden="true"></div>
+
+            <!-- Camera Error / Permission Denied Fallback -->
+            <div class="camera-fallback" id="cameraFallback" role="alert">
+              <div class="fallback-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16.5 16.5 21 21"></path>
+                  <path d="M2 2l20 20"></path>
+                  <path d="M9.5 4h5L17 7h4a2 2 0 0 1 2 2v9.3"></path>
+                  <path d="M21 21H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3"></path>
+                </svg>
+              </div>
+              <h2 class="fallback-title" id="fallbackTitle">Camera access needed</h2>
+              <p class="fallback-msg" id="fallbackMsg">Allow camera permission in your browser to start the live preview.</p>
+              <button type="button" class="btn btn-primary" id="retryCameraBtn">Retry Camera</button>
+            </div>
+          </div>
+
+          <!-- Composed Result View -->
+          <div class="result-stage" id="resultStage">
+            <img id="resultImage" alt="Composed photobooth image ready to download" />
+            <div class="result-meta" id="resultMeta"></div>
+          </div>
+        </div>
+
+        <!-- Live Mode Actions -->
+        <div class="stage-actions" id="liveActions">
+          <button type="button" class="btn btn-primary" id="shutterBtn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
+            </svg>
+            <span id="shutterBtnLabel">Start 3s Countdown</span>
+          </button>
+
+          <button type="button" class="btn btn-danger-ghost hidden" id="cancelCaptureBtn">
+            Cancel
+          </button>
+
+          <button type="button" class="btn btn-toggle" id="mirrorBtn" aria-pressed="true" title="Flip camera horizontally">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v18"></path>
+              <path d="M8 7l-5 5 5 5"></path>
+              <path d="M16 7l5 5-5 5"></path>
+            </svg>
+            <span>Mirror</span>
+          </button>
+
+          <p class="shortcut-hint">Focus shutter and press <kbd>Enter</kbd> or <kbd>Space</kbd> (or press <kbd>Space</kbd> anytime).</p>
+        </div>
+
+        <!-- Result Mode Actions -->
+        <div class="stage-actions hidden" id="resultActions">
+          <button type="button" class="btn btn-success" id="downloadBtn">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download PNG</span>
+          </button>
+
+          <button type="button" class="btn" id="retakeBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span>Retake</span>
+          </button>
+
+          <p class="shortcut-hint">Tip: You can switch backgrounds, frames, or accents below before downloading.</p>
+        </div>
+      </section>
+
+      <!-- Right / Bottom: Customization Controls -->
+      <section class="controls-panel" aria-label="Photobooth customization controls">
+        <!-- Layout Picker -->
+        <div class="control-group" role="group" aria-labelledby="layoutHeading">
+          <div class="group-header">
+            <h2 class="group-title" id="layoutHeading">1. Photo Layout</h2>
+            <span class="group-hint">Choose before capture</span>
+          </div>
+          <div class="layout-grid" id="layoutOptions">
+            <button type="button" class="option-card" data-layout="strip" aria-pressed="true">
+              <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="6" y="1" width="12" height="26" rx="2"></rect>
+                <rect x="8.5" y="3.5" width="7" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+                <rect x="8.5" y="9" width="7" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+                <rect x="8.5" y="14.5" width="7" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+                <rect x="8.5" y="20" width="7" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+              </svg>
+              <span class="option-label">4-Shot Strip</span>
+              <span class="option-sub">4 vertical</span>
+            </button>
+
+            <button type="button" class="option-card" data-layout="grid" aria-pressed="false">
+              <svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="25" height="21" rx="2.5"></rect>
+                <rect x="4.5" y="4.5" width="8" height="6.5" rx="1" fill="currentColor" stroke="none"></rect>
+                <rect x="15.5" y="4.5" width="8" height="6.5" rx="1" fill="currentColor" stroke="none"></rect>
+                <rect x="4.5" y="13" width="8" height="6.5" rx="1" fill="currentColor" stroke="none"></rect>
+                <rect x="15.5" y="13" width="8" height="6.5" rx="1" fill="currentColor" stroke="none"></rect>
+              </svg>
+              <span class="option-label">2x2 Grid</span>
+              <span class="option-sub">4 grid</span>
+            </button>
+
+            <button type="button" class="option-card" data-layout="single" aria-pressed="false">
+              <svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="25" height="19" rx="2.5"></rect>
+                <rect x="4.5" y="5.5" width="19" height="13" rx="1.2" fill="currentColor" stroke="none"></rect>
+              </svg>
+              <span class="option-label">Single Shot</span>
+              <span class="option-sub">1 full frame</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Background Picker -->
+        <div class="control-group" role="group" aria-labelledby="bgHeading">
+          <div class="group-header">
+            <h2 class="group-title" id="bgHeading">2. Background</h2>
+            <span class="group-hint">Live &amp; export</span>
+          </div>
+          <div class="swatch-grid" id="bgOptions">
+            <button type="button" class="swatch-btn" data-bg="dark-navy-gold" aria-pressed="true">
+              <span class="swatch-preview bg-swatch-dark-navy-gold" aria-hidden="true"></span>
+              <span class="swatch-text">Dark navy gold</span>
+            </button>
+            <button type="button" class="swatch-btn" data-bg="dark-navy-teal" aria-pressed="false">
+              <span class="swatch-preview bg-swatch-dark-navy-teal" aria-hidden="true"></span>
+              <span class="swatch-text">Dark navy teal</span>
+            </button>
+            <button type="button" class="swatch-btn" data-bg="dark-devfest" aria-pressed="false">
+              <span class="swatch-preview bg-swatch-dark-devfest" aria-hidden="true"></span>
+              <span class="swatch-text">Dark devfest</span>
+            </button>
+            <button type="button" class="swatch-btn" data-bg="light-cool" aria-pressed="false">
+              <span class="swatch-preview bg-swatch-light-cool" aria-hidden="true"></span>
+              <span class="swatch-text">Light cool</span>
+            </button>
+            <button type="button" class="swatch-btn" data-bg="light-warm" aria-pressed="false">
+              <span class="swatch-preview bg-swatch-light-warm" aria-hidden="true"></span>
+              <span class="swatch-text">Light warm</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Frame Picker -->
+        <div class="control-group" role="group" aria-labelledby="frameHeading">
+          <div class="group-header">
+            <h2 class="group-title" id="frameHeading">3. Frame Overlay</h2>
+            <span class="group-hint">Live &amp; export</span>
+          </div>
+          <div class="swatch-grid" id="frameOptions">
+            <button type="button" class="swatch-btn" data-frame="google-colors" aria-pressed="true">
+              <span class="swatch-preview frame-swatch-google" aria-hidden="true"></span>
+              <span class="swatch-text">Google colors frame</span>
+            </button>
+            <button type="button" class="swatch-btn" data-frame="plain" aria-pressed="false">
+              <span class="swatch-preview frame-swatch-plain" aria-hidden="true"></span>
+              <span class="swatch-text">Plain frame</span>
+            </button>
+            <button type="button" class="swatch-btn" data-frame="none" aria-pressed="false">
+              <span class="swatch-preview frame-swatch-none" aria-hidden="true"></span>
+              <span class="swatch-text">No frame</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Decorative Accents -->
+        <div class="control-group" role="group" aria-labelledby="accentHeading">
+          <div class="group-header">
+            <h2 class="group-title" id="accentHeading">4. Decorative Accents</h2>
+            <span class="group-hint">Optional overlays</span>
+          </div>
+          <div class="accent-chips" id="accentOptions">
+            <button type="button" class="chip-btn" data-accent="rings-slate" aria-pressed="false">
+              <span class="chip-dot" style="background:#5f6368; border:1px solid #9aa0a6;" aria-hidden="true"></span>
+              <span>Rings (Slate)</span>
+            </button>
+            <button type="button" class="chip-btn" data-accent="rings-silver" aria-pressed="false">
+              <span class="chip-dot" style="background:#c4c7c5;" aria-hidden="true"></span>
+              <span>Rings (Silver)</span>
+            </button>
+            <button type="button" class="chip-btn" data-accent="sparkle" aria-pressed="true">
+              <span class="chip-dot" style="background:#f9ab00;" aria-hidden="true"></span>
+              <span>Sparkles</span>
+            </button>
+            <button type="button" class="chip-btn" data-accent="braces" aria-pressed="false">
+              <span class="chip-dot" style="background:#60a5fa;" aria-hidden="true"></span>
+              <span>Code braces</span>
+            </button>
+            <button type="button" class="chip-btn" data-accent="flag-ph" aria-pressed="false">
+              <span class="chip-dot" style="background:linear-gradient(180deg,#0038a8 50%,#ce1126 50%);" aria-hidden="true"></span>
+              <span>PH flag accent</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      All camera frames and PNG exports stay 100% private in your browser.
+    </footer>
+  </div>
+
+  <!-- Screen Reader Live Announcements -->
+  <div id="srAnnounce" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- Hidden Composite Canvas -->
+  <canvas id="compositeCanvas" class="hidden" aria-hidden="true"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         Application State & Layout Configuration
+         ========================================================================= */
+      const LAYOUTS = {
+        strip: {
+          id: 'strip',
+          label: '4-Shot Strip',
+          shots: 4,
+          width: 800,
+          height: 2200,
+          getSlots(w, h) {
+            const marginX = 58;
+            const topPad = 68;
+            const bottomPad = 124;
+            const gap = 30;
+            const slotW = w - marginX * 2;
+            const slotH = Math.floor((h - topPad - bottomPad - gap * 3) / 4);
+            return [0, 1, 2, 3].map((i) => ({
+              x: marginX,
+              y: topPad + i * (slotH + gap),
+              w: slotW,
+              h: slotH,
+              r: 18
+            }));
+          }
+        },
+        grid: {
+          id: 'grid',
+          label: '2x2 Grid',
+          shots: 4,
+          width: 1600,
+          height: 1200,
+          getSlots(w, h) {
+            const marginX = 68;
+            const topPad = 66;
+            const bottomPad = 98;
+            const gap = 32;
+            const slotW = Math.floor((w - marginX * 2 - gap) / 2);
+            const slotH = Math.floor((h - topPad - bottomPad - gap) / 2);
+            const slots = [];
+            for (let row = 0; row < 2; row++) {
+              for (let col = 0; col < 2; col++) {
+                slots.push({
+                  x: marginX + col * (slotW + gap),
+                  y: topPad + row * (slotH + gap),
+                  w: slotW,
+                  h: slotH,
+                  r: 20
+                });
+              }
+            }
+            return slots;
+          }
+        },
+        single: {
+          id: 'single',
+          label: 'Single Shot',
+          shots: 1,
+          width: 1600,
+          height: 1080,
+          getSlots(w, h) {
+            const marginX = 76;
+            const topPad = 72;
+            const bottomPad = 104;
+            return [{
+              x: marginX,
+              y: topPad,
+              w: w - marginX * 2,
+              h: h - topPad - bottomPad,
+              r: 24
+            }];
+          }
+        }
+      };
+
+      const BG_CSS_PREVIEW = {
+        'dark-navy-gold': 'radial-gradient(circle at 82% 18%, rgba(249, 171, 0, 0.36), transparent 52%), radial-gradient(circle at 18% 85%, rgba(249, 171, 0, 0.22), transparent 50%), linear-gradient(135deg, #070d1f 0%, #101d3b 55%, #17274d 100%)',
+        'dark-navy-teal': 'radial-gradient(circle at 82% 18%, rgba(20, 184, 166, 0.4), transparent 52%), radial-gradient(circle at 18% 85%, rgba(56, 189, 248, 0.24), transparent 50%), linear-gradient(135deg, #06131f 0%, #0b2638 55%, #0e364a 100%)',
+        'dark-devfest': 'radial-gradient(circle at 12% 15%, rgba(66, 133, 244, 0.32), transparent 44%), radial-gradient(circle at 88% 16%, rgba(234, 67, 53, 0.28), transparent 44%), radial-gradient(circle at 86% 86%, rgba(251, 188, 4, 0.28), transparent 44%), radial-gradient(circle at 14% 86%, rgba(52, 168, 83, 0.28), transparent 44%), linear-gradient(135deg, #10131c 0%, #181c28 100%)',
+        'light-cool': 'radial-gradient(circle at 85% 15%, rgba(125, 211, 252, 0.55), transparent 55%), radial-gradient(circle at 15% 85%, rgba(196, 181, 253, 0.45), transparent 55%), linear-gradient(135deg, #f8fafc 0%, #e0f2fe 52%, #ede9fe 100%)',
+        'light-warm': 'radial-gradient(circle at 85% 18%, rgba(253, 186, 116, 0.52), transparent 55%), radial-gradient(circle at 16% 84%, rgba(253, 224, 71, 0.36), transparent 52%), linear-gradient(135deg, #fffdf7 0%, #fef3c7 52%, #ffedd5 100%)'
+      };
+
+      const state = {
+        layout: 'strip',
+        bg: 'dark-navy-gold',
+        frame: 'google-colors',
+        accents: new Set(['sparkle']),
+        mirrored: true,
+        cameraReady: false,
+        capturing: false,
+        mode: 'live', // 'live' | 'result'
+        stream: null,
+        capturedShots: [], // Array<HTMLCanvasElement>
+        captureToken: 0,
+        lastObjectUrl: null
+      };
+
+      /* =========================================================================
+         DOM References
+         ========================================================================= */
+      const els = {
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        activeLayoutBadge: document.getElementById('activeLayoutBadge'),
+        viewportWrap: document.getElementById('viewportWrap'),
+        liveStage: document.getElementById('liveStage'),
+        cameraVideo: document.getElementById('cameraVideo'),
+        previewOverlayCanvas: document.getElementById('previewOverlayCanvas'),
+        captureOverlay: document.getElementById('captureOverlay'),
+        shotProgressText: document.getElementById('shotProgressText'),
+        countdownText: document.getElementById('countdownText'),
+        shutterFlash: document.getElementById('shutterFlash'),
+        shotThumbs: document.getElementById('shotThumbs'),
+        cameraFallback: document.getElementById('cameraFallback'),
+        fallbackTitle: document.getElementById('fallbackTitle'),
+        fallbackMsg: document.getElementById('fallbackMsg'),
+        retryCameraBtn: document.getElementById('retryCameraBtn'),
+        resultStage: document.getElementById('resultStage'),
+        resultImage: document.getElementById('resultImage'),
+        resultMeta: document.getElementById('resultMeta'),
+        liveActions: document.getElementById('liveActions'),
+        resultActions: document.getElementById('resultActions'),
+        shutterBtn: document.getElementById('shutterBtn'),
+        shutterBtnLabel: document.getElementById('shutterBtnLabel'),
+        cancelCaptureBtn: document.getElementById('cancelCaptureBtn'),
+        mirrorBtn: document.getElementById('mirrorBtn'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        retakeBtn: document.getElementById('retakeBtn'),
+        layoutButtons: Array.from(document.querySelectorAll('#layoutOptions [data-layout]')),
+        bgButtons: Array.from(document.querySelectorAll('#bgOptions [data-bg]')),
+        frameButtons: Array.from(document.querySelectorAll('#frameOptions [data-frame]')),
+        accentButtons: Array.from(document.querySelectorAll('#accentOptions [data-accent]')),
+        compositeCanvas: document.getElementById('compositeCanvas'),
+        srAnnounce: document.getElementById('srAnnounce')
+      };
+
+      /* =========================================================================
+         Helpers
+         ========================================================================= */
+      function announce(message) {
+        els.srAnnounce.textContent = '';
+        requestAnimationFrame(() => {
+          els.srAnnounce.textContent = message;
+        });
+      }
+
+      function setStatus(type, text) {
+        els.statusDot.className = 'status-dot' + (type ? ' ' + type : '');
+        els.statusText.textContent = text;
+      }
+
+      function isLightBg(bgId) {
+        return bgId === 'light-cool' || bgId === 'light-warm';
+      }
+
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawImageCover(ctx, source, x, y, w, h, radius) {
+        const srcW = source.width || source.videoWidth;
+        const srcH = source.height || source.videoHeight;
+        if (!srcW || !srcH) return;
+
+        const srcRatio = srcW / srcH;
+        const dstRatio = w / h;
+        let sx = 0, sy = 0, sw = srcW, sh = srcH;
+
+        if (srcRatio > dstRatio) {
+          sw = srcH * dstRatio;
+          sx = (srcW - sw) / 2;
+        } else {
+          sh = srcW / dstRatio;
+          sy = (srcH - sh) / 2;
+        }
+
+        ctx.save();
+        // Subtle drop shadow behind photo tile
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = Math.max(12, Math.round(Math.min(w, h) * 0.03));
+        ctx.shadowOffsetY = Math.max(4, Math.round(Math.min(w, h) * 0.01));
+        roundedRectPath(ctx, x, y, w, h, radius);
+        ctx.fillStyle = '#090d16';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        roundedRectPath(ctx, x, y, w, h, radius);
+        ctx.clip();
+        ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h);
+        ctx.restore();
+
+        // Crisp subtle hairline border on each photo slot
+        ctx.save();
+        roundedRectPath(ctx, x, y, w, h, radius);
+        ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.004));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      /* =========================================================================
+         Procedural Canvas Art: Backgrounds, Frames & Decorative Accents
+         ========================================================================= */
+      function drawBackground(ctx, w, h, bgId) {
+        ctx.save();
+        const diagGrad = ctx.createLinearGradient(0, 0, w, h);
+
+        if (bgId === 'dark-navy-gold') {
+          diagGrad.addColorStop(0, '#060c1c');
+          diagGrad.addColorStop(0.52, '#0f1c38');
+          diagGrad.addColorStop(1, '#162447');
+          ctx.fillStyle = diagGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Warm gold ambient glows
+          const g1 = ctx.createRadialGradient(w * 0.86, h * 0.14, 0, w * 0.86, h * 0.14, Math.max(w, h) * 0.52);
+          g1.addColorStop(0, 'rgba(249, 171, 0, 0.32)');
+          g1.addColorStop(0.55, 'rgba(249, 171, 0, 0.08)');
+          g1.addColorStop(1, 'rgba(249, 171, 0, 0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const g2 = ctx.createRadialGradient(w * 0.14, h * 0.88, 0, w * 0.14, h * 0.88, Math.max(w, h) * 0.48);
+          g2.addColorStop(0, 'rgba(251, 191, 36, 0.24)');
+          g2.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle diagonal gold geometric lines
+          ctx.strokeStyle = 'rgba(249, 171, 0, 0.10)';
+          ctx.lineWidth = Math.max(1.5, Math.min(w, h) * 0.002);
+          for (let i = -2; i < 7; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w * (0.18 * i), 0);
+            ctx.lineTo(w * (0.18 * i + 0.55), h);
+            ctx.stroke();
+          }
+        } else if (bgId === 'dark-navy-teal') {
+          diagGrad.addColorStop(0, '#05121d');
+          diagGrad.addColorStop(0.5, '#0a2436');
+          diagGrad.addColorStop(1, '#0d364a');
+          ctx.fillStyle = diagGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          const g1 = ctx.createRadialGradient(w * 0.82, h * 0.18, 0, w * 0.82, h * 0.18, Math.max(w, h) * 0.55);
+          g1.addColorStop(0, 'rgba(20, 184, 166, 0.36)');
+          g1.addColorStop(0.55, 'rgba(20, 184, 166, 0.08)');
+          g1.addColorStop(1, 'rgba(20, 184, 166, 0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const g2 = ctx.createRadialGradient(w * 0.16, h * 0.84, 0, w * 0.16, h * 0.84, Math.max(w, h) * 0.5);
+          g2.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+          g2.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          // Crisp subtle arcs
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.11)';
+          ctx.lineWidth = Math.max(1.5, Math.min(w, h) * 0.0025);
+          for (let r = 0.22; r <= 0.72; r += 0.16) {
+            ctx.beginPath();
+            ctx.arc(w * 0.92, h * 0.12, Math.min(w, h) * r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else if (bgId === 'dark-devfest') {
+          diagGrad.addColorStop(0, '#10131c');
+          diagGrad.addColorStop(1, '#1a1f2e');
+          ctx.fillStyle = diagGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Four abstract corner glows (no logos/text)
+          const glows = [
+            { x: 0.10, y: 0.12, color: 'rgba(66, 133, 244, 0.30)' },
+            { x: 0.90, y: 0.14, color: 'rgba(234, 67, 53, 0.26)' },
+            { x: 0.88, y: 0.88, color: 'rgba(251, 188, 4, 0.26)' },
+            { x: 0.12, y: 0.88, color: 'rgba(52, 168, 83, 0.26)' }
+          ];
+          const rad = Math.max(w, h) * 0.45;
+          glows.forEach((gl) => {
+            const rg = ctx.createRadialGradient(w * gl.x, h * gl.y, 0, w * gl.x, h * gl.y, rad);
+            rg.addColorStop(0, gl.color);
+            rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = rg;
+            ctx.fillRect(0, 0, w, h);
+          });
+
+          // Subtle geometric dot matrix
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+          const step = Math.max(26, Math.round(Math.min(w, h) * 0.035));
+          const dotR = Math.max(1.2, step * 0.055);
+          for (let y = step / 2; y < h; y += step) {
+            for (let x = step / 2; x < w; x += step) {
+              ctx.beginPath();
+              ctx.arc(x, y, dotR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (bgId === 'light-cool') {
+          diagGrad.addColorStop(0, '#f8fafc');
+          diagGrad.addColorStop(0.5, '#e0f2fe');
+          diagGrad.addColorStop(1, '#ede9fe');
+          ctx.fillStyle = diagGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          const g1 = ctx.createRadialGradient(w * 0.85, h * 0.15, 0, w * 0.85, h * 0.15, Math.max(w, h) * 0.5);
+          g1.addColorStop(0, 'rgba(96, 165, 250, 0.26)');
+          g1.addColorStop(1, 'rgba(96, 165, 250, 0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const g2 = ctx.createRadialGradient(w * 0.14, h * 0.86, 0, w * 0.14, h * 0.86, Math.max(w, h) * 0.5);
+          g2.addColorStop(0, 'rgba(167, 139, 250, 0.24)');
+          g2.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          // Soft cool waves
+          ctx.strokeStyle = 'rgba(59, 130, 246, 0.10)';
+          ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.003);
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.arc(w * 0.12, h * 0.1, Math.min(w, h) * (0.2 + i * 0.14), 0, Math.PI * 0.7);
+            ctx.stroke();
+          }
+        } else {
+          // light-warm
+          diagGrad.addColorStop(0, '#fffdf7');
+          diagGrad.addColorStop(0.5, '#fef3c7');
+          diagGrad.addColorStop(1, '#ffedd5');
+          ctx.fillStyle = diagGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          const g1 = ctx.createRadialGradient(w * 0.84, h * 0.16, 0, w * 0.84, h * 0.16, Math.max(w, h) * 0.52);
+          g1.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
+          g1.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, w, h);
+
+          const g2 = ctx.createRadialGradient(w * 0.16, h * 0.85, 0, w * 0.16, h * 0.85, Math.max(w, h) * 0.48);
+          g2.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
+          g2.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(234, 88, 12, 0.09)';
+          ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.003);
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.arc(w * 0.9, h * 0.92, Math.min(w, h) * (0.18 + i * 0.14), Math.PI, Math.PI * 1.65);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawFrame(ctx, w, h, frameId, bgId) {
+        if (frameId === 'none') return;
+        const unit = Math.min(w, h);
+        const light = isLightBg(bgId);
+
+        ctx.save();
+        if (frameId === 'google-colors') {
+          const pad = Math.round(unit * 0.022);
+          const thick = Math.max(6, Math.round(unit * 0.015));
+          const rad = Math.round(unit * 0.026);
+          const x = pad;
+          const y = pad;
+          const fw = w - pad * 2;
+          const fh = h - pad * 2;
+
+          // Draw 4 crisp color-blocked border segments clipped to rounded outer ring
+          const drawSegment = (clipX, clipY, clipW, clipH, color) => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(clipX, clipY, clipW, clipH);
+            ctx.clip();
+            roundedRectPath(ctx, x + thick / 2, y + thick / 2, fw - thick, fh - thick, rad);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = thick;
+            ctx.stroke();
+            ctx.restore();
+          };
+
+          // Top-left Blue, Top-right Red, Bottom-right Yellow, Bottom-left Green
+          drawSegment(0, 0, w / 2, h / 2, '#4285F4');
+          drawSegment(w / 2, 0, w / 2, h / 2, '#EA4335');
+          drawSegment(w / 2, h / 2, w / 2, h / 2, '#FBBC04');
+          drawSegment(0, h / 2, w / 2, h / 2, '#34A853');
+
+          // Crisp inner hairline
+          const innerPad = pad + thick + Math.max(4, Math.round(unit * 0.008));
+          roundedRectPath(ctx, innerPad, innerPad, w - innerPad * 2, h - innerPad * 2, Math.max(8, rad - 6));
+          ctx.strokeStyle = light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.24)';
+          ctx.lineWidth = Math.max(1.5, Math.round(unit * 0.002));
+          ctx.stroke();
+
+          // Minimalist 4-dot geometric pill centered in bottom margin
+          const colors = ['#4285F4', '#EA4335', '#FBBC04', '#34A853'];
+          const dotR = Math.max(4, Math.round(unit * 0.009));
+          const dotGap = dotR * 3.1;
+          const startX = w / 2 - (dotGap * 1.5);
+          const dotY = h - Math.round(pad + thick + (unit * 0.024));
+          colors.forEach((c, idx) => {
+            ctx.beginPath();
+            ctx.arc(startX + idx * dotGap, dotY, dotR, 0, Math.PI * 2);
+            ctx.fillStyle = c;
+            ctx.fill();
+          });
+        } else if (frameId === 'plain') {
+          const pad = Math.round(unit * 0.022);
+          const thick = Math.max(4, Math.round(unit * 0.01));
+          const rad = Math.round(unit * 0.022);
+
+          roundedRectPath(ctx, pad + thick / 2, pad + thick / 2, w - (pad * 2) - thick, h - (pad * 2) - thick, rad);
+          ctx.strokeStyle = light ? 'rgba(30, 41, 59, 0.78)' : 'rgba(248, 250, 252, 0.88)';
+          ctx.lineWidth = thick;
+          ctx.stroke();
+
+          const inner = pad + thick + Math.max(5, Math.round(unit * 0.009));
+          roundedRectPath(ctx, inner, inner, w - inner * 2, h - inner * 2, Math.max(6, rad - 6));
+          ctx.strokeStyle = light ? 'rgba(30, 41, 59, 0.25)' : 'rgba(248, 250, 252, 0.28)';
+          ctx.lineWidth = Math.max(1.5, Math.round(unit * 0.002));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSparkleStar(ctx, cx, cy, outerR, color) {
+        const innerR = outerR * 0.28;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4;
+          const r = i % 2 === 0 ? outerR : innerR;
+          const px = cx + Math.cos(angle) * r;
+          const py = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawConcentricRings(ctx, cx, cy, baseR, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        for (let i = 1; i <= 4; i++) {
+          ctx.globalAlpha = 0.42 - i * 0.07;
+          ctx.lineWidth = Math.max(2, baseR * 0.06);
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR * i * 0.48, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawCurlyBrace(ctx, cx, cy, height, side, color) {
+        // side: -1 for left '{', +1 for right '}'
+        const w = height * 0.22;
+        const dir = side;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(3, height * 0.055);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - dir * w * 0.4, cy - height / 2);
+        ctx.bezierCurveTo(
+          cx + dir * w * 0.2, cy - height / 2,
+          cx + dir * w * 0.05, cy - height * 0.08,
+          cx + dir * w * 0.55, cy
+        );
+        ctx.bezierCurveTo(
+          cx + dir * w * 0.05, cy + height * 0.08,
+          cx + dir * w * 0.2, cy + height / 2,
+          cx - dir * w * 0.4, cy + height / 2
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPhFlagRibbon(ctx, x, y, fw, fh) {
+        ctx.save();
+        const rad = Math.max(4, fh * 0.18);
+        roundedRectPath(ctx, x, y, fw, fh, rad);
+        ctx.clip();
+
+        // Top royal blue, bottom scarlet red
+        ctx.fillStyle = '#0038A8';
+        ctx.fillRect(x, y, fw, fh / 2);
+        ctx.fillStyle = '#CE1126';
+        ctx.fillRect(x, y + fh / 2, fw, fh / 2);
+
+        // White hoist triangle
+        const triW = fw * 0.42;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + triW, y + fh / 2);
+        ctx.lineTo(x, y + fh);
+        ctx.closePath();
+        ctx.fill();
+
+        // Golden sun
+        const sunX = x + triW * 0.36;
+        const sunY = y + fh / 2;
+        const sunR = fh * 0.14;
+        ctx.fillStyle = '#FCD116';
+        ctx.strokeStyle = '#FCD116';
+        ctx.lineWidth = Math.max(1, fh * 0.035);
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(sunX + Math.cos(a) * sunR * 0.9, sunY + Math.sin(a) * sunR * 0.9);
+          ctx.lineTo(sunX + Math.cos(a) * sunR * 1.9, sunY + Math.sin(a) * sunR * 1.9);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Three corner golden stars
+        const starR = Math.max(1.5, fh * 0.06);
+        const stars = [
+          [x + triW * 0.14, y + fh * 0.2],
+          [x + triW * 0.14, y + fh * 0.8],
+          [x + triW * 0.78, y + fh * 0.5]
+        ];
+        stars.forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, starR, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+
+        // Clean border around flag badge
+        ctx.save();
+        roundedRectPath(ctx, x, y, fw, fh, rad);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = Math.max(1.5, fh * 0.045);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawAccents(ctx, w, h, accentsSet, bgId) {
+        if (!accentsSet || accentsSet.size === 0) return;
+        const unit = Math.min(w, h);
+        const light = isLightBg(bgId);
+
+        if (accentsSet.has('rings-slate')) {
+          drawConcentricRings(ctx, w * 0.07, h * 0.07, unit * 0.085, '#5f6368');
+          drawConcentricRings(ctx, w * 0.93, h * 0.93, unit * 0.075, '#5f6368');
+        }
+
+        if (accentsSet.has('rings-silver')) {
+          drawConcentricRings(ctx, w * 0.93, h * 0.08, unit * 0.085, '#c4c7c5');
+          drawConcentricRings(ctx, w * 0.07, h * 0.92, unit * 0.075, '#c4c7c5');
+        }
+
+        if (accentsSet.has('sparkle')) {
+          drawSparkleStar(ctx, w * 0.90, h * 0.07, unit * 0.026, '#f9ab00');
+          drawSparkleStar(ctx, w * 0.85, h * 0.095, unit * 0.013, '#fcd34d');
+          drawSparkleStar(ctx, w * 0.10, h * 0.93, unit * 0.022, '#f9ab00');
+          drawSparkleStar(ctx, w * 0.145, h * 0.905, unit * 0.012, '#fcd34d');
+        }
+
+        if (accentsSet.has('braces')) {
+          const braceColor = light ? 'rgba(37, 99, 235, 0.65)' : 'rgba(147, 197, 253, 0.75)';
+          const braceH = unit * 0.15;
+          // Left '{' and right '}'
+          drawCurlyBrace(ctx, w * 0.04, h * 0.5, braceH, -1, braceColor);
+          drawCurlyBrace(ctx, w * 0.96, h * 0.5, braceH, 1, braceColor);
+        }
+
+        if (accentsSet.has('flag-ph')) {
+          const fw = Math.max(44, Math.round(unit * 0.085));
+          const fh = Math.round(fw * 0.55);
+          const margin = Math.round(unit * 0.045);
+          drawPhFlagRibbon(ctx, w - margin - fw, h - margin - fh, fw, fh);
+        }
+      }
+
+      /* =========================================================================
+         Live Preview Overlay Rendering
+         ========================================================================= */
+      function renderLivePreviewChrome() {
+        els.liveStage.style.background = BG_CSS_PREVIEW[state.bg] || BG_CSS_PREVIEW['dark-navy-gold'];
+
+        const canvas = els.previewOverlayCanvas;
+        const rect = els.liveStage.getBoundingClientRect();
+        const w = Math.max(320, Math.round(rect.width * (window.devicePixelRatio || 1)));
+        const h = Math.max(240, Math.round(rect.height * (window.devicePixelRatio || 1)));
+
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        drawFrame(ctx, w, h, state.frame, state.bg);
+        drawAccents(ctx, w, h, state.accents, state.bg);
+      }
+
+      /* =========================================================================
+         Final Photo Composition on Hidden Canvas
+         ========================================================================= */
+      function renderCompositeResult() {
+        if (!state.capturedShots.length) return;
+        const layout = LAYOUTS[state.layout];
+        const canvas = els.compositeCanvas;
+        canvas.width = layout.width;
+        canvas.height = layout.height;
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Background
+        drawBackground(ctx, canvas.width, canvas.height, state.bg);
+
+        // 2. Photos (center-cropped cover, zero stretching)
+        const slots = layout.getSlots(canvas.width, canvas.height);
+        slots.forEach((slot, i) => {
+          const shot = state.capturedShots[i] || state.capturedShots[state.capturedShots.length - 1];
+          drawImageCover(ctx, shot, slot.x, slot.y, slot.w, slot.h, slot.r);
+        });
+
+        // 3. Frame overlay
+        drawFrame(ctx, canvas.width, canvas.height, state.frame, state.bg);
+
+        // 4. Optional decorative accents
+        drawAccents(ctx, canvas.width, canvas.height, state.accents, state.bg);
+
+        // Update preview <img> cleanly using Blob URL (with DataURL fallback)
+        const updateImgFromUrl = (url, isObjectUrl) => {
+          if (state.lastObjectUrl) {
+            URL.revokeObjectURL(state.lastObjectUrl);
+            state.lastObjectUrl = null;
+          }
+          if (isObjectUrl) state.lastObjectUrl = url;
+          els.resultImage.src = url;
+          els.resultMeta.textContent = `${layout.label} á PNG á ${canvas.width} ? ${canvas.height} px á Processed locally`;
+        };
+
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > 0) {
+              updateImgFromUrl(URL.createObjectURL(blob), true);
+            } else {
+              updateImgFromUrl(canvas.toDataURL('image/png'), false);
+            }
+          }, 'image/png');
+        } else {
+          updateImgFromUrl(canvas.toDataURL('image/png'), false);
+        }
+      }
+
+      /* =========================================================================
+         Camera Lifecycle (getUserMedia)
+         ========================================================================= */
+      function stopCameraStream() {
+        if (state.stream) {
+          state.stream.getTracks().forEach((track) => track.stop());
+          state.stream = null;
+        }
+        els.cameraVideo.srcObject = null;
+        state.cameraReady = false;
+      }
+
+      function showCameraFallback(title, message) {
+        els.fallbackTitle.textContent = title;
+        els.fallbackMsg.textContent = message;
+        els.cameraFallback.classList.add('visible');
+        els.shutterBtn.disabled = true;
+        setStatus('error', title);
+        announce(title + '. ' + message);
+      }
+
+      function hideCameraFallback() {
+        els.cameraFallback.classList.remove('visible');
+      }
+
+      async function initCamera() {
+        stopCameraStream();
+        hideCameraFallback();
+        els.shutterBtn.disabled = true;
+        setStatus('busy', 'Requesting camera permission\u2026');
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          showCameraFallback(
+            'Camera not supported',
+            'Your browser does not support live camera access (getUserMedia) or this page is not running in a secure context (HTTPS or localhost).'
+          );
+          return;
+        }
+
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: 'user',
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          });
+        } catch (err) {
+          if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            } catch (fallbackErr) {
+              handleCameraError(fallbackErr);
+              return;
+            }
+          } else {
+            handleCameraError(err);
+            return;
+          }
+        }
+
+        state.stream = stream;
+        els.cameraVideo.srcObject = stream;
+
+        try {
+          await new Promise((resolve, reject) => {
+            const video = els.cameraVideo;
+            if (video.readyState >= 2 && video.videoWidth > 0) {
+              resolve();
+              return;
+            }
+            const onReady = () => {
+              cleanup();
+              resolve();
+            };
+            const onError = () => {
+              cleanup();
+              reject(new Error('Video stream failed to load.'));
+            };
+            const cleanup = () => {
+              video.removeEventListener('loadeddata', onReady);
+              video.removeEventListener('error', onError);
+            };
+            video.addEventListener('loadeddata', onReady);
+            video.addEventListener('error', onError);
+          });
+
+          await els.cameraVideo.play();
+          state.cameraReady = true;
+          els.shutterBtn.disabled = false;
+          setStatus('live', 'Camera ready');
+          announce('Camera ready. Press the shutter button to start a 3-second countdown.');
+          renderLivePreviewChrome();
+        } catch (playErr) {
+          handleCameraError(playErr);
+        }
+      }
+
+      function handleCameraError(err) {
+        const name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          showCameraFallback(
+            'Camera permission denied',
+            'Please allow camera access in your browser site settings, then click Retry Camera.'
+          );
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          showCameraFallback(
+            'No camera detected',
+            'Connect a webcam or enable your device camera, then click Retry Camera.'
+          );
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          showCameraFallback(
+            'Camera is in use',
+            'Another app or tab may be using your camera. Close it and click Retry Camera.'
+          );
+        } else {
+          showCameraFallback(
+            'Unable to start camera',
+            'Could not access the camera stream. Check your device permissions and click Retry Camera.'
+          );
+        }
+      }
+
+      /* =========================================================================
+         Frame Capture & 3-Second Countdown Flow
+         ========================================================================= */
+      function grabVideoFrame() {
+        const video = els.cameraVideo;
+        const w = video.videoWidth || 1280;
+        const h = video.videoHeight || 720;
+        const snap = document.createElement('canvas');
+        snap.width = w;
+        snap.height = h;
+        const ctx = snap.getContext('2d');
+
+        if (state.mirrored) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, w, h);
+        return snap;
+      }
+
+      function triggerFlash() {
+        els.shutterFlash.classList.remove('flash');
+        void els.shutterFlash.offsetWidth;
+        els.shutterFlash.classList.add('flash');
+      }
+
+      function appendThumbPreview(shotCanvas, index) {
+        const thumb = document.createElement('div');
+        thumb.className = 'shot-thumb';
+        const img = document.createElement('img');
+        img.src = shotCanvas.toDataURL('image/jpeg', 0.72);
+        img.alt = `Captured shot ${index + 1}`;
+        thumb.appendChild(img);
+        els.shotThumbs.appendChild(thumb);
+      }
+
+      function setCapturingUI(isBusy) {
+        state.capturing = isBusy;
+        els.shutterBtn.disabled = isBusy || !state.cameraReady;
+        els.shutterBtnLabel.textContent = isBusy ? 'Capturing\u2026' : 'Start 3s Countdown';
+        els.cancelCaptureBtn.classList.toggle('hidden', !isBusy);
+        els.layoutButtons.forEach((btn) => {
+          btn.disabled = isBusy;
+        });
+      }
+
+      async function startCaptureSequence() {
+        if (!state.cameraReady || state.capturing || state.mode !== 'live') return;
+
+        const token = ++state.captureToken;
+        const layout = LAYOUTS[state.layout];
+        const totalShots = layout.shots;
+
+        state.capturedShots = [];
+        els.shotThumbs.innerHTML = '';
+        setCapturingUI(true);
+        els.captureOverlay.classList.add('visible');
+
+        for (let shotIndex = 0; shotIndex < totalShots; shotIndex++) {
+          const shotNum = shotIndex + 1;
+          const progressLabel = totalShots > 1 ? `Shot ${shotNum} of ${totalShots}` : 'Single Shot';
+          els.shotProgressText.textContent = progressLabel;
+          setStatus('busy', `${progressLabel} Ñ Get ready\u2026`);
+
+          // Visible 3-second countdown (3, 2, 1)
+          for (let sec = 3; sec >= 1; sec--) {
+            if (token !== state.captureToken) return;
+            els.countdownText.textContent = String(sec);
+            els.countdownText.style.animation = 'none';
+            void els.countdownText.offsetWidth;
+            els.countdownText.style.animation = '';
+            announce(sec === 3 ? `${progressLabel}, ${sec}` : String(sec));
+            await wait(1000);
+          }
+
+          if (token !== state.captureToken) return;
+
+          // Capture distinct frame from live stream
+          const frameCanvas = grabVideoFrame();
+          state.capturedShots.push(frameCanvas);
+          triggerFlash();
+          els.countdownText.textContent = '\u2713';
+          if (totalShots > 1) {
+            appendThumbPreview(frameCanvas, shotIndex);
+          }
+          announce(`Captured ${progressLabel}`);
+
+          if (shotIndex < totalShots - 1) {
+            setStatus('busy', `Captured ${progressLabel}`);
+            await wait(650);
+          } else {
+            await wait(320);
+          }
+        }
+
+        if (token !== state.captureToken) return;
+
+        els.captureOverlay.classList.remove('visible');
+        setCapturingUI(false);
+        enterResultMode();
+      }
+
+      function cancelCaptureSequence() {
+        if (!state.capturing) return;
+        state.captureToken++;
+        els.captureOverlay.classList.remove('visible');
+        els.shotThumbs.innerHTML = '';
+        setCapturingUI(false);
+        setStatus('live', 'Capture canceled Ñ Camera ready');
+        announce('Capture canceled. Camera ready.');
+      }
+
+      /* =========================================================================
+         Live Mode <-> Result Mode Transitions
+         ========================================================================= */
+      function enterResultMode() {
+        state.mode = 'result';
+        els.viewportWrap.classList.add('result-mode');
+        els.liveStage.classList.add('hidden');
+        els.resultStage.classList.add('visible');
+        els.liveActions.classList.add('hidden');
+        els.resultActions.classList.remove('hidden');
+
+        // Disable layout switching on result screen (since shot count is locked),
+        // while keeping Background, Frame, and Accents live-editable!
+        els.layoutButtons.forEach((btn) => {
+          btn.disabled = true;
+        });
+
+        renderCompositeResult();
+        setStatus('live', 'Photo ready Ñ Download or Retake');
+        announce('Photo capture complete. Your composed image is ready to download.');
+        els.downloadBtn.focus();
+      }
+
+      function enterLiveMode() {
+        state.mode = 'live';
+        state.capturedShots = [];
+        els.shotThumbs.innerHTML = '';
+        els.viewportWrap.classList.remove('result-mode');
+        els.resultStage.classList.remove('visible');
+        els.liveStage.classList.remove('hidden');
+        els.resultActions.classList.add('hidden');
+        els.liveActions.classList.remove('hidden');
+
+        els.layoutButtons.forEach((btn) => {
+          btn.disabled = false;
+        });
+
+        renderLivePreviewChrome();
+        setStatus(state.cameraReady ? 'live' : 'error', state.cameraReady ? 'Camera ready' : 'Camera unavailable');
+        announce('Returned to live camera preview.');
+        els.shutterBtn.focus();
+      }
+
+      /* =========================================================================
+         PNG Download
+         ========================================================================= */
+      function buildFilename() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        return `photobooth-${state.layout}-${stamp}.png`;
+      }
+
+      function downloadComposedPng() {
+        const canvas = els.compositeCanvas;
+        if (!canvas.width || !canvas.height) return;
+        const filename = buildFilename();
+
+        const triggerDownload = (href, revokeLater) => {
+          const link = document.createElement('a');
+          link.href = href;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          if (revokeLater) {
+            setTimeout(() => URL.revokeObjectURL(href), 2000);
+          }
+          setStatus('live', `Downloaded ${filename}`);
+          announce('PNG image downloaded.');
+        };
+
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > 0) {
+              triggerDownload(URL.createObjectURL(blob), true);
+            } else {
+              triggerDownload(canvas.toDataURL('image/png'), false);
+            }
+          }, 'image/png');
+        } else {
+          triggerDownload(canvas.toDataURL('image/png'), false);
+        }
+      }
+
+      /* =========================================================================
+         Event Wiring
+         ========================================================================= */
+      els.layoutButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.capturing || state.mode !== 'live') return;
+          state.layout = btn.dataset.layout;
+          els.layoutButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          els.activeLayoutBadge.textContent = LAYOUTS[state.layout].label;
+          announce(`Selected layout: ${LAYOUTS[state.layout].label}`);
+        });
+      });
+
+      els.bgButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.bg = btn.dataset.bg;
+          els.bgButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          if (state.mode === 'result') {
+            renderCompositeResult();
+          } else {
+            renderLivePreviewChrome();
+          }
+          announce(`Selected background: ${btn.textContent.trim()}`);
+        });
+      });
+
+      els.frameButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.frame = btn.dataset.frame;
+          els.frameButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          if (state.mode === 'result') {
+            renderCompositeResult();
+          } else {
+            renderLivePreviewChrome();
+          }
+          announce(`Selected frame: ${btn.textContent.trim()}`);
+        });
+      });
+
+      els.accentButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const accentId = btn.dataset.accent;
+          const active = state.accents.has(accentId);
+          if (active) {
+            state.accents.delete(accentId);
+          } else {
+            state.accents.add(accentId);
+          }
+          btn.setAttribute('aria-pressed', String(!active));
+          if (state.mode === 'result') {
+            renderCompositeResult();
+          } else {
+            renderLivePreviewChrome();
+          }
+          announce(`${btn.textContent.trim()} ${active ? 'disabled' : 'enabled'}`);
+        });
+      });
+
+      els.mirrorBtn.addEventListener('click', () => {
+        state.mirrored = !state.mirrored;
+        els.mirrorBtn.setAttribute('aria-pressed', String(state.mirrored));
+        els.cameraVideo.classList.toggle('mirrored', state.mirrored);
+        announce(`Mirror preview ${state.mirrored ? 'enabled' : 'disabled'}`);
+      });
+
+      els.shutterBtn.addEventListener('click', startCaptureSequence);
+      els.cancelCaptureBtn.addEventListener('click', cancelCaptureSequence);
+      els.retryCameraBtn.addEventListener('click', initCamera);
+      els.downloadBtn.addEventListener('click', downloadComposedPng);
+      els.retakeBtn.addEventListener('click', enterLiveMode);
+
+      // Global Space shortcut for shutter when focus is not inside an interactive control
+      document.addEventListener('keydown', (event) => {
+        if (event.code !== 'Space' || event.repeat) return;
+        const tag = event.target && event.target.tagName ? event.target.tagName.toUpperCase() : '';
+        if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A') {
+          return;
+        }
+        if (state.mode === 'live' && state.cameraReady && !state.capturing) {
+          event.preventDefault();
+          startCaptureSequence();
+        }
+      });
+
+      // Keep live overlay crisp on resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.mode === 'live') renderLivePreviewChrome();
+        }, 80);
+      });
+
+      // Cleanly release webcam tracks on page unload
+      window.addEventListener('beforeunload', stopCameraStream);
+
+      /* =========================================================================
+         Bootstrap
+         ========================================================================= */
+      renderLivePreviewChrome();
+      initCamera();
+    })();
+  </script>
+</body>
+</html>
