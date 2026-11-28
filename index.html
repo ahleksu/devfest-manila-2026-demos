@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photobooth demos: Planner, Executor, Auditor</title>
+<title>DevFest Manila 2026 demos: Planner, Executor, Auditor</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -14,6 +14,7 @@
   }
   main { max-width: 560px; margin: 0 auto; }
   h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 28px 0 8px; }
   p { margin: 0 0 16px; color: #e8eaed; }
   a.card {
     display: block; margin: 0 0 16px; padding: 18px 20px; border-radius: 14px;
@@ -29,7 +30,9 @@
 </head>
 <body>
 <main>
-  <h1>Take a photo strip</h1>
+  <h1>DevFest Manila 2026 demos</h1>
+  <p>Demo apps from the talk Planner, Executor, Auditor. Each demo was built twice from the same prompt in Google AI Studio: once by one model, and once with a planner and an executor.</p>
+  <h2>Photobooth</h2>
   <p>Two photobooth apps built from the same prompt in Google AI Studio. Pick one, allow the camera, and press the shutter. Your photos stay in your browser. Nothing is uploaded.</p>
   <a class="card single" href="./photobooth-single/">
     <strong>Single-model run</strong>
@@ -38,6 +41,16 @@
   <a class="card split" href="./photobooth-split/">
     <strong>Role-split run</strong>
     <span>Gemini 4 Neon planned it. Gemini 4 Hydrogen built it. We added the DevFest Manila art and logos.</span>
+  </a>
+  <h2>Website redesign</h2>
+  <p>Two redesigns of a saved used-auto-parts search page. Unofficial redesign exercise. Not affiliated with Car-Part.com. The search form is disabled.</p>
+  <a class="card single" href="./redesign-single/">
+    <strong>Single-model run</strong>
+    <span>Gemini 4 Neon built the page. It passed 6 of 6 checks.</span>
+  </a>
+  <a class="card split" href="./redesign-split/">
+    <strong>Role-split run</strong>
+    <span>Gemini 4 Neon planned it. Gemini 4 Hydrogen built it. It passed 5 of 6 checks, because the plan renamed one label.</span>
   </a>
   <small>DevFest Manila 2026 talk demo: Planner, Executor, Auditor. The single-model app is published as Neon wrote it. The role-split app has our event art and logos added after the run.</small>
 </main>
