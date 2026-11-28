@@ -677,7 +677,10 @@ Unofficial redesign exercise for a DevFest Manila 2026 talk. Not affiliated with
 </div>
 <script>
 document.addEventListener('submit', function (e) {
+  // Capture phase on document runs first. Stop the event so the page's own submit
+  // handlers never run, because they save the VIN and postal code in cookies.
   e.preventDefault();
+  e.stopImmediatePropagation();
   var bar = document.getElementById('demo-disclaimer');
   bar.textContent = 'Demo only: the search does not run on this copy.';
   bar.scrollIntoView({ block: 'start' });
@@ -743,12 +746,12 @@ document.addEventListener('submit', function (e) {
           </div>
 
           <form id="search-form" class="search-form" method="post" action="/cgi-bin/search.cgi" name="cf">
-            <input type="hidden" name="tk1" value="40GWVX2XCW0YJJVX">
-            <input type="hidden" name="tk2" value="A38BA1A21FC747CF">
-            <input type="hidden" name="tk3" value="PNT70820EG8116RH">
-            <input type="hidden" name="tk4" value="PXAL3YD19P1G8STA7XJZMTJNYWV3T2A5">
-            <input type="hidden" name="tk5" value="ED045BD47E79CB28">
-            <input type="hidden" name="tk6" value="770E41D1AFF097A3">
+            <input type="hidden" name="tk1" value="DEMO">
+            <input type="hidden" name="tk2" value="DEMO">
+            <input type="hidden" name="tk3" value="DEMO">
+            <input type="hidden" name="tk4" value="DEMO">
+            <input type="hidden" name="tk5" value="DEMO">
+            <input type="hidden" name="tk6" value="DEMO">
             <input type="hidden" name="userPage" value="1">
             <input type="hidden" name="userInterchange" value="None">
             <input type="hidden" name="userDate2" value="Ending Year">
