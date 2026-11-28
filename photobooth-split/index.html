@@ -164,6 +164,41 @@
         linear-gradient(135deg, #fff8ee 0%, #fde8cc 100%);
     }
 
+    /* Generated DevFest Manila backgrounds (fall back to the gradients above) */
+    .preview-backdrop[data-bg="dark-navy-gold"] { background: url("assets/bg-dark-navy-gold.jpg") center / cover, linear-gradient(135deg, #0b132b 0%, #1c2541 100%); }
+    .preview-backdrop[data-bg="dark-navy-teal"] { background: url("assets/bg-dark-navy-teal.jpg") center / cover, linear-gradient(135deg, #0b1a2b 0%, #103742 100%); }
+    .preview-backdrop[data-bg="dark-devfest"] { background: url("assets/bg-dark-devfest.jpg") center / cover, linear-gradient(135deg, #121622 0%, #202736 100%); }
+    .preview-backdrop[data-bg="light-cool"] { background: url("assets/bg-light-cool.jpg") center / cover, linear-gradient(135deg, #eef4ff 0%, #dbeafe 100%); }
+    .preview-backdrop[data-bg="light-warm"] { background: url("assets/bg-light-warm.jpg") center / cover, linear-gradient(135deg, #fff8ee 0%, #fde8cc 100%); }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .brand-devfest {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-devfest .brace { height: 22px; width: auto; }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1e1e1e;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .brand-pill img { height: 10px; width: auto; }
+    .brand-gdg { height: 16px; width: auto; max-width: 100%; }
+
     /* CSS Frame Preview Border around Backdrop */
     .preview-backdrop[data-frame="google-colors"]::before {
       content: "";
@@ -214,7 +249,7 @@
     }
 
     .preview-backdrop[data-accents="true"]::after {
-      content: "?";
+      content: "âœ¦";
       position: absolute;
       bottom: 10px;
       right: 14px;
@@ -548,9 +583,16 @@
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <h1 class="app-title">Browser Photobooth</h1>
+      <div class="brand-row">
+        <h1 class="app-title">DevFest Manila Photobooth</h1>
+        <span class="brand-devfest" aria-hidden="true">
+          <img class="brace" src="assets/brace-left.png" alt="">DevFest<img class="brace" src="assets/brace-right.png" alt="">
+          <span class="brand-pill"><img src="assets/flag-ph.png" alt="">Manila Â· Builder Space</span>
+        </span>
+        <img class="brand-gdg" src="assets/gdg-lockup-horizontal-white.png" alt="Google Developer Groups">
+      </div>
       <p id="statusLine" class="status-line" role="status" aria-live="polite">
-        Initializing cameraÉ
+        Initializing cameraâ€¦
       </p>
     </header>
 
@@ -821,7 +863,7 @@
         stopActiveStream();
         state.phase = STATES.INIT;
         updateUIForPhase();
-        setStatus("Requesting camera accessÉ");
+        setStatus("Requesting camera accessâ€¦");
 
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
           showCameraError(
@@ -872,7 +914,7 @@
 
           state.phase = STATES.READY;
           updateUIForPhase();
-          setStatus(`Camera ready ¥ ${LAYOUTS[state.layout].label}`);
+          setStatus(`Camera ready â€¢ ${LAYOUTS[state.layout].label}`);
         } catch (err) {
           stopActiveStream();
           const errName = err && err.name ? err.name : "";
@@ -939,7 +981,121 @@
         ctx.closePath();
       }
 
+      // Event art and logos, approved by the DevFest Manila organizers for this app.
+      function loadAsset(src) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+        return img;
+      }
+      const ASSET_IMAGES = {
+        bg: {
+          "dark-navy-gold": loadAsset("assets/bg-dark-navy-gold.jpg"),
+          "dark-navy-teal": loadAsset("assets/bg-dark-navy-teal.jpg"),
+          "dark-devfest": loadAsset("assets/bg-dark-devfest.jpg"),
+          "light-cool": loadAsset("assets/bg-light-cool.jpg"),
+          "light-warm": loadAsset("assets/bg-light-warm.jpg")
+        },
+        braceLeft: loadAsset("assets/brace-left.png"),
+        braceRight: loadAsset("assets/brace-right.png"),
+        flag: loadAsset("assets/flag-ph.png"),
+        gdgWhite: loadAsset("assets/gdg-lockup-horizontal-white.png"),
+        gdgColor: loadAsset("assets/gdg-lockup-horizontal-color.png")
+      };
+
+      function assetReady(img) {
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      }
+
+      function waitForAssets() {
+        const all = [...Object.values(ASSET_IMAGES.bg), ASSET_IMAGES.braceLeft, ASSET_IMAGES.braceRight,
+          ASSET_IMAGES.flag, ASSET_IMAGES.gdgWhite, ASSET_IMAGES.gdgColor];
+        // A missing file must not block the photo: the gradients and plain text stay as fallbacks.
+        return Promise.all(all.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+      }
+
+      function drawImageCover(ctx, img, width, height) {
+        const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+      }
+
+      function drawBranding(ctx, width, height, slots, bgId) {
+        const bandTop = Math.max(...slots.map((s) => s.y + s.h));
+        const bandH = height - bandTop;
+        if (bandH < 40) return;
+        const isLight = LIGHT_BACKGROUNDS.has(bgId);
+        const ink = isLight ? "#1e1e1e" : "#ffffff";
+        const gdg = isLight ? ASSET_IMAGES.gdgColor : ASSET_IMAGES.gdgWhite;
+
+        const h = bandH * 0.36;
+        const font = `700 ${Math.round(h * 0.9)}px "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        const pillFont = `600 ${Math.round(h * 0.42)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        ctx.save();
+        ctx.font = font;
+        const wordW = ctx.measureText("DevFest").width;
+        ctx.font = pillFont;
+        const pillText = "Manila";
+        const pillTextW = ctx.measureText(pillText).width;
+        const braceW = assetReady(ASSET_IMAGES.braceLeft) ? h * (120 / 380) : 0;
+        const flagH = h * 0.32;
+        const flagW = assetReady(ASSET_IMAGES.flag) ? flagH * 2 : 0;
+        const pillH = h * 0.62;
+        const pillW = pillTextW + flagW + h * 0.55;
+        const gap = h * 0.25;
+        const badgeW = braceW + gap + wordW + gap + braceW + gap + pillW;
+        const gdgH = h * 0.62;
+        const gdgW = assetReady(gdg) ? gdgH * (gdg.naturalWidth / gdg.naturalHeight) : 0;
+        const sep = gdgW ? h * 0.9 : 0;
+        let total = badgeW + sep + gdgW;
+
+        // Keep clear of the corner accents. On narrow layouts like the strip, put the GDG lockup on a second line.
+        const maxW = width - 160;
+        const twoRows = total > maxW && gdgW > 0;
+        if (twoRows) total = badgeW;
+        const rowsH = twoRows ? h * 2.1 : h;
+        const scale = Math.min(1, maxW / total, (bandH * 0.86) / rowsH);
+        const cy = bandTop + bandH / 2;
+        ctx.translate(width / 2, cy);
+        ctx.scale(scale, scale);
+        if (twoRows) ctx.translate(0, -h * 0.55);
+        let x = -total / 2;
+
+        if (braceW) ctx.drawImage(ASSET_IMAGES.braceLeft, x, -h / 2, braceW, h);
+        x += braceW + gap;
+        ctx.fillStyle = ink;
+        ctx.font = font;
+        ctx.textBaseline = "middle";
+        ctx.fillText("DevFest", x, 0);
+        x += wordW + gap;
+        if (braceW) ctx.drawImage(ASSET_IMAGES.braceRight, x, -h / 2, braceW, h);
+        x += braceW + gap;
+
+        ctx.fillStyle = isLight ? "#1e1e1e" : "#ffffff";
+        drawRoundedRectPath(ctx, x, -pillH / 2, pillW, pillH, pillH / 2);
+        ctx.fill();
+        let px = x + h * 0.27;
+        if (flagW) {
+          ctx.drawImage(ASSET_IMAGES.flag, px, -flagH / 2, flagW, flagH);
+          px += flagW + h * 0.12;
+        }
+        ctx.fillStyle = isLight ? "#ffffff" : "#1e1e1e";
+        ctx.font = pillFont;
+        ctx.fillText(pillText, px, 0);
+        x += pillW + sep;
+
+        if (twoRows) ctx.drawImage(gdg, -gdgW / 2, h * 1.1 - gdgH / 2, gdgW, gdgH);
+        else if (gdgW) ctx.drawImage(gdg, x, -gdgH / 2, gdgW, gdgH);
+        ctx.restore();
+      }
+
       function drawBackground(ctx, width, height, bgId) {
+        const bgImage = ASSET_IMAGES.bg[bgId];
+        if (assetReady(bgImage)) {
+          drawImageCover(ctx, bgImage, width, height);
+          return;
+        }
         if (bgId === "dark-navy-gold") {
           const grad = ctx.createLinearGradient(0, 0, width, height);
           grad.addColorStop(0, "#0b132b");
@@ -1317,6 +1473,7 @@
         outputCanvas.height = spec.height;
         outputCtx.clearRect(0, 0, spec.width, spec.height);
 
+        await waitForAssets();
         drawBackground(outputCtx, spec.width, spec.height, state.background);
 
         slots.forEach((slot, index) => {
@@ -1331,6 +1488,8 @@
         if (state.accents) {
           drawDecorativeAccents(outputCtx, spec.width, spec.height, state.background);
         }
+
+        drawBranding(outputCtx, spec.width, spec.height, slots, state.background);
 
         revokeExportUrl();
         const blob = await canvasToPngBlob(outputCanvas);
@@ -1361,10 +1520,10 @@
               const progressText = `Shot ${shotIndex} of ${totalShots}`;
               shotBadge.textContent = progressText;
               shotBadge.hidden = false;
-              setStatus(`Capturing ${progressText}É`);
+              setStatus(`Capturing ${progressText}â€¦`);
             } else {
               shotBadge.hidden = true;
-              setStatus("Get readyÉ");
+              setStatus("Get readyâ€¦");
             }
 
             for (let sec = 3; sec >= 1; sec--) {
@@ -1398,12 +1557,12 @@
 
           if (sessionId !== state.captureSessionId) return;
 
-          setStatus("Composing final imageÉ");
+          setStatus("Composing final imageâ€¦");
           await composeFinalImage();
 
           state.phase = STATES.REVIEW;
           updateUIForPhase();
-          setStatus(`Ready to download ¥ ${LAYOUTS[state.layout].label}`);
+          setStatus(`Ready to download â€¢ ${LAYOUTS[state.layout].label}`);
           downloadBtn.focus();
         } catch (err) {
           state.phase = STATES.READY;
@@ -1438,7 +1597,7 @@
         } else {
           state.phase = STATES.READY;
           updateUIForPhase();
-          setStatus(`Camera ready ¥ ${LAYOUTS[state.layout].label}`);
+          setStatus(`Camera ready â€¢ ${LAYOUTS[state.layout].label}`);
         }
 
         if (state.phase === STATES.READY) {
@@ -1464,7 +1623,7 @@
 
           syncBackdropPreview();
           if (state.phase === STATES.READY) {
-            setStatus(`Camera ready ¥ ${LAYOUTS[state.layout].label}`);
+            setStatus(`Camera ready â€¢ ${LAYOUTS[state.layout].label}`);
           }
         });
       }

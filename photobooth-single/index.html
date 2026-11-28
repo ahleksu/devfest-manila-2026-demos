@@ -1757,7 +1757,7 @@
           }
           if (isObjectUrl) state.lastObjectUrl = url;
           els.resultImage.src = url;
-          els.resultMeta.textContent = `${layout.label} á PNG á ${canvas.width} ? ${canvas.height} px á Processed locally`;
+          els.resultMeta.textContent = `${layout.label} Â· PNG Â· ${canvas.width} ? ${canvas.height} px Â· Processed locally`;
         };
 
         if (canvas.toBlob) {
@@ -1960,7 +1960,7 @@
           const shotNum = shotIndex + 1;
           const progressLabel = totalShots > 1 ? `Shot ${shotNum} of ${totalShots}` : 'Single Shot';
           els.shotProgressText.textContent = progressLabel;
-          setStatus('busy', `${progressLabel} Ñ Get ready\u2026`);
+          setStatus('busy', `${progressLabel} â€” Get ready\u2026`);
 
           // Visible 3-second countdown (3, 2, 1)
           for (let sec = 3; sec >= 1; sec--) {
@@ -2006,7 +2006,7 @@
         els.captureOverlay.classList.remove('visible');
         els.shotThumbs.innerHTML = '';
         setCapturingUI(false);
-        setStatus('live', 'Capture canceled Ñ Camera ready');
+        setStatus('live', 'Capture canceled â€” Camera ready');
         announce('Capture canceled. Camera ready.');
       }
 
@@ -2028,7 +2028,7 @@
         });
 
         renderCompositeResult();
-        setStatus('live', 'Photo ready Ñ Download or Retake');
+        setStatus('live', 'Photo ready â€” Download or Retake');
         announce('Photo capture complete. Your composed image is ready to download.');
         els.downloadBtn.focus();
       }
