@@ -1757,7 +1757,7 @@
           }
           if (isObjectUrl) state.lastObjectUrl = url;
           els.resultImage.src = url;
-          els.resultMeta.textContent = `${layout.label} · PNG · ${canvas.width} ? ${canvas.height} px · Processed locally`;
+          els.resultMeta.textContent = `${layout.label} · PNG · ${canvas.width} × ${canvas.height} px · Processed locally`;
         };
 
         if (canvas.toBlob) {
